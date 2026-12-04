@@ -48,6 +48,7 @@ async function capNhatDanhSachMaDeTabQuet(examId) {
 
 let camAutoTimer = null;
 let camStableHits = 0;
+let lastCamCorners = null;
 let isCamPopupOpen = false;
 let isCamGrading = false;
 const camDetectCanvas = document.createElement('canvas');
@@ -58,6 +59,7 @@ function dungVongLapNhanDienCamera() {
     camAutoTimer = null;
   }
   camStableHits = 0;
+  lastCamCorners = null;
 }
 
 function kiemTra4GocTrongKhung(canvas) {
@@ -111,9 +113,22 @@ function kiemTra4GocTrongKhung(canvas) {
       `${Math.round(bl.x)},${Math.round(bl.y)}`,
       `${Math.round(br.x)},${Math.round(br.y)}`
     ]);
-    return uniquePts.size === 4;
+    if (uniquePts.size !== 4) return null;
+
+    const W = src.cols;
+    const H = src.rows;
+    const inQuadrants =
+      tl.x < W * 0.45 && tl.y < H * 0.45 &&
+      tr.x > W * 0.55 && tr.y < H * 0.45 &&
+      bl.x < W * 0.45 && bl.y > H * 0.55 &&
+      br.x > W * 0.55 && br.y > H * 0.55;
+
+    const bigEnough = (tr.x - tl.x) > W * 0.25 && (bl.y - tl.y) > H * 0.25;
+    if (!inQuadrants || !bigEnough) return null;
+
+    return { tl, tr, bl, br };
   } catch (e) {
-    return false;
+    return null;
   } finally {
     if (src) src.delete();
     if (gray) gray.delete();
@@ -140,23 +155,37 @@ function batDauVongLapNhanDienCamera() {
     camDetectCanvas.height = targetH;
     camDetectCanvas.getContext('2d').drawImage(video, 0, 0, targetW, targetH);
 
-    const aligned = kiemTra4GocTrongKhung(camDetectCanvas);
+    const corners = kiemTra4GocTrongKhung(camDetectCanvas);
     const guideFrame = document.getElementById('camGuideFrame');
     const statusPill = document.getElementById('camAutoStatus');
 
-    if (aligned) {
-      camStableHits++;
+    if (corners) {
+      let isSteady = true;
+      if (lastCamCorners) {
+        const maxShift = Math.max(
+          Math.hypot(corners.tl.x - lastCamCorners.tl.x, corners.tl.y - lastCamCorners.tl.y),
+          Math.hypot(corners.tr.x - lastCamCorners.tr.x, corners.tr.y - lastCamCorners.tr.y),
+          Math.hypot(corners.bl.x - lastCamCorners.bl.x, corners.bl.y - lastCamCorners.bl.y),
+          Math.hypot(corners.br.x - lastCamCorners.br.x, corners.br.y - lastCamCorners.br.y)
+        );
+        if (maxShift > 12) isSteady = false;
+      }
+      lastCamCorners = corners;
+      camStableHits = isSteady ? (camStableHits + 1) : 1;
+
       if (guideFrame) guideFrame.classList.add('aligned');
       if (statusPill) {
         statusPill.classList.add('aligned');
-        statusPill.textContent = 'Đã nhận đủ 4 góc! Giữ yên để tự động chấm...';
+        statusPill.textContent = `Đã khớp 4 góc (${camStableHits}/3) — Giữ yên để tự động chấm...`;
       }
-      if (camStableHits >= 2) {
+      if (camStableHits >= 3) {
         camStableHits = 0;
+        lastCamCorners = null;
         chupAnhTuCamera();
       }
     } else {
       camStableHits = 0;
+      lastCamCorners = null;
       if (guideFrame) guideFrame.classList.remove('aligned');
       if (statusPill) {
         statusPill.classList.remove('aligned');
