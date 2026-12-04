@@ -227,7 +227,43 @@
 
       <div class="camera-box" id="cameraBox">
         <video id="cameraVideo" autoplay playsinline></video>
-        <button class="btn-capture" onclick="chupAnhTuCamera()">Chụp ảnh phiếu & Chấm điểm ngay</button>
+
+        <div class="cam-overlay-top">
+          <div class="cam-status-pill" id="camAutoStatus">Căn 4 dấu đen vào 4 khung góc để tự động chấm</div>
+          <button type="button" class="cam-close-btn" onclick="batTatCamera()">✕ Đóng</button>
+        </div>
+
+        <div class="cam-guide-frame" id="camGuideFrame">
+          <div class="cam-corner tl"></div>
+          <div class="cam-corner tr"></div>
+          <div class="cam-corner bl"></div>
+          <div class="cam-corner br"></div>
+        </div>
+
+        <div class="cam-overlay-bottom">
+          <label class="cam-auto-toggle">
+            <input type="checkbox" id="camAutoCaptureCheckbox" checked> Tự động chấm
+          </label>
+          <button type="button" class="btn-capture" onclick="chupAnhTuCamera()">Chụp & Chấm ngay</button>
+        </div>
+
+        <div class="cam-result-popup" id="camResultPopup">
+          <div class="cam-popup-card">
+            <div class="cam-popup-header">KẾT QUẢ CHẤM BÀI</div>
+            <div class="cam-popup-meta" id="camPopupMeta">SBD: --- | Mã đề: ---</div>
+            <div class="cam-popup-score" id="camPopupScore">0.00 / 10.00</div>
+            <div class="cam-popup-stats">
+              <div class="cam-stat-box ok"><span>Đúng</span><strong id="camStatCorrect">0</strong></div>
+              <div class="cam-stat-box wrong"><span>Sai</span><strong id="camStatWrong">0</strong></div>
+              <div class="cam-stat-box err"><span>Lỗi tô đúp</span><strong id="camStatError">0</strong></div>
+              <div class="cam-stat-box empty"><span>Không khoanh</span><strong id="camStatEmpty">0</strong></div>
+            </div>
+            <div class="cam-popup-actions">
+              <button type="button" class="btn-add" style="flex: 1; padding: 12px;" onclick="tiepTucQuetCamera()">Quét bài tiếp theo</button>
+              <button type="button" class="btn-camera stop" style="flex: 1; padding: 12px;" onclick="dongCameraXemChiTiet()">Đóng & Xem chi tiết</button>
+            </div>
+          </div>
+        </div>
       </div>
 
       <!-- Bảng kết quả chấm điểm cỡ lớn hiện ngay dưới camera -->

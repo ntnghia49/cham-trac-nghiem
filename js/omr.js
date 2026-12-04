@@ -46,14 +46,139 @@ async function capNhatDanhSachMaDeTabQuet(examId) {
   });
 }
 
+let camAutoTimer = null;
+let camStableHits = 0;
+let isCamPopupOpen = false;
+let isCamGrading = false;
+const camDetectCanvas = document.createElement('canvas');
+
+function dungVongLapNhanDienCamera() {
+  if (camAutoTimer) {
+    clearInterval(camAutoTimer);
+    camAutoTimer = null;
+  }
+  camStableHits = 0;
+}
+
+function kiemTra4GocTrongKhung(canvas) {
+  if (!isCvReady || typeof cv === 'undefined') return false;
+  let src = null, gray = null, blurred = null, thresh = null, contours = null, hierarchy = null;
+  try {
+    src = cv.imread(canvas);
+    gray = new cv.Mat();
+    blurred = new cv.Mat();
+    thresh = new cv.Mat();
+    cv.cvtColor(src, gray, cv.COLOR_RGBA2GRAY);
+    cv.GaussianBlur(gray, blurred, new cv.Size(5, 5), 0);
+    cv.adaptiveThreshold(blurred, thresh, 255, cv.ADAPTIVE_THRESH_GAUSSIAN_C, cv.THRESH_BINARY_INV, 61, 15);
+
+    contours = new cv.MatVector();
+    hierarchy = new cv.Mat();
+    cv.findContours(thresh, contours, hierarchy, cv.RETR_LIST, cv.CHAIN_APPROX_SIMPLE);
+
+    const imgArea = src.rows * src.cols;
+    const candidates = [];
+    for (let i = 0; i < contours.size(); ++i) {
+      const cnt = contours.get(i);
+      const area = cv.contourArea(cnt);
+      if (area > imgArea * 0.00015 && area < imgArea * 0.035) {
+        const rotatedRect = cv.minAreaRect(cnt);
+        const w = rotatedRect.size.width;
+        const h = rotatedRect.size.height;
+        if (w > 0 && h > 0) {
+          const aspectRatio = Math.max(w, h) / Math.min(w, h);
+          const extent = area / (w * h);
+          if (aspectRatio <= 1.38 && extent >= 0.72) {
+            candidates.push({ x: rotatedRect.center.x, y: rotatedRect.center.y });
+          }
+        }
+      }
+      cnt.delete();
+    }
+
+    if (candidates.length < 4) return false;
+    let tl = candidates[0], tr = candidates[0], bl = candidates[0], br = candidates[0];
+    candidates.forEach(pt => {
+      if (pt.x + pt.y < tl.x + tl.y) tl = pt;
+      if (pt.x - pt.y > tr.x - tr.y) tr = pt;
+      if (pt.y - pt.x > bl.y - bl.x) bl = pt;
+      if (pt.x + pt.y > br.x + br.y) br = pt;
+    });
+
+    const uniquePts = new Set([
+      `${Math.round(tl.x)},${Math.round(tl.y)}`,
+      `${Math.round(tr.x)},${Math.round(tr.y)}`,
+      `${Math.round(bl.x)},${Math.round(bl.y)}`,
+      `${Math.round(br.x)},${Math.round(br.y)}`
+    ]);
+    return uniquePts.size === 4;
+  } catch (e) {
+    return false;
+  } finally {
+    if (src) src.delete();
+    if (gray) gray.delete();
+    if (blurred) blurred.delete();
+    if (thresh) thresh.delete();
+    if (contours) contours.delete();
+    if (hierarchy) hierarchy.delete();
+  }
+}
+
+function batDauVongLapNhanDienCamera() {
+  dungVongLapNhanDienCamera();
+  camAutoTimer = setInterval(() => {
+    if (!cameraStream || isCamPopupOpen || isCamGrading) return;
+    const autoChk = document.getElementById('camAutoCaptureCheckbox');
+    if (autoChk && !autoChk.checked) return;
+
+    const video = document.getElementById('cameraVideo');
+    if (!video || !video.videoWidth || !video.videoHeight) return;
+
+    const targetW = 640;
+    const targetH = Math.round(video.videoHeight * (targetW / video.videoWidth));
+    camDetectCanvas.width = targetW;
+    camDetectCanvas.height = targetH;
+    camDetectCanvas.getContext('2d').drawImage(video, 0, 0, targetW, targetH);
+
+    const aligned = kiemTra4GocTrongKhung(camDetectCanvas);
+    const guideFrame = document.getElementById('camGuideFrame');
+    const statusPill = document.getElementById('camAutoStatus');
+
+    if (aligned) {
+      camStableHits++;
+      if (guideFrame) guideFrame.classList.add('aligned');
+      if (statusPill) {
+        statusPill.classList.add('aligned');
+        statusPill.textContent = 'Đã nhận đủ 4 góc! Giữ yên để tự động chấm...';
+      }
+      if (camStableHits >= 2) {
+        camStableHits = 0;
+        chupAnhTuCamera();
+      }
+    } else {
+      camStableHits = 0;
+      if (guideFrame) guideFrame.classList.remove('aligned');
+      if (statusPill) {
+        statusPill.classList.remove('aligned');
+        statusPill.textContent = 'Căn 4 dấu đen vào 4 khung góc để tự động chấm';
+      }
+    }
+  }, 350);
+}
+
 async function batTatCamera() {
   const btn = document.getElementById('btnToggleCamera');
   const box = document.getElementById('cameraBox');
   const video = document.getElementById('cameraVideo');
+  const popup = document.getElementById('camResultPopup');
 
   if (cameraStream) {
+    dungVongLapNhanDienCamera();
     cameraStream.getTracks().forEach(t => t.stop());
     cameraStream = null;
+    isCamPopupOpen = false;
+    if (popup) popup.style.display = 'none';
+    box.classList.remove('fullscreen-cam');
     box.style.display = 'none';
     btn.textContent = 'Mở Camera quét phiếu';
     btn.classList.remove('stop');
@@ -66,25 +191,64 @@ async function batTatCamera() {
       audio: false
     });
     video.srcObject = cameraStream;
+    isCamPopupOpen = false;
+    if (popup) popup.style.display = 'none';
+    box.classList.add('fullscreen-cam');
     box.style.display = 'flex';
     btn.textContent = 'Tắt Camera';
     btn.classList.add('stop');
+    batDauVongLapNhanDienCamera();
   } catch (err) {
     alert('Không mở được Camera trên thiết bị này: ' + err.message);
   }
 }
 
-function chupAnhTuCamera() {
+async function chupAnhTuCamera() {
+  if (isCamGrading) return;
   const video = document.getElementById('cameraVideo');
   if (!video.videoWidth) return;
 
-  const inputCanvas = document.getElementById('inputImageCanvas');
-  inputCanvas.width = video.videoWidth;
-  inputCanvas.height = video.videoHeight;
-  const inCtx = inputCanvas.getContext('2d');
-  inCtx.drawImage(video, 0, 0);
+  isCamGrading = true;
+  try {
+    const inputCanvas = document.getElementById('inputImageCanvas');
+    inputCanvas.width = video.videoWidth;
+    inputCanvas.height = video.videoHeight;
+    const inCtx = inputCanvas.getContext('2d');
+    inCtx.drawImage(video, 0, 0);
 
-  xuLyVaChamPhieu(inputCanvas);
+    await xuLyVaChamPhieu(inputCanvas, { fromCameraPopup: true });
+  } finally {
+    isCamGrading = false;
+  }
+}
+
+function hienThiPopupKetQuaCamera(resData) {
+  const popup = document.getElementById('camResultPopup');
+  if (!popup) return;
+  const counts = resData.summaryCounts || { correct: 0, wrong: 0, error: 0, empty: 0 };
+
+  document.getElementById('camPopupMeta').textContent = `SBD: ${resData.sbd} - ${resData.fullName} | Mã đề: ${resData.maDe}`;
+  document.getElementById('camPopupScore').textContent = `${resData.score.toFixed(2)} / ${resData.maxScore.toFixed(2)} đ`;
+  document.getElementById('camStatCorrect').textContent = String(counts.correct);
+  document.getElementById('camStatWrong').textContent = String(counts.wrong);
+  document.getElementById('camStatError').textContent = String(counts.error);
+  document.getElementById('camStatEmpty').textContent = String(counts.empty);
+
+  isCamPopupOpen = true;
+  popup.style.display = 'flex';
+}
+
+function tiepTucQuetCamera() {
+  const popup = document.getElementById('camResultPopup');
+  if (popup) popup.style.display = 'none';
+  isCamPopupOpen = false;
+  camStableHits = 0;
+}
+
+function dongCameraXemChiTiet() {
+  if (cameraStream) {
+    batTatCamera();
+  }
 }
 
 function xuLyAnhTaiLen(event) {
@@ -707,6 +871,7 @@ async function phanTichVaChamMotCanvas(sourceCanvas, activeExam, template, allSt
     let detailRowsHtml = '';
     const sectionScoresList = [];
     const questionDetailsList = [];
+    const summaryCounts = { correct: 0, wrong: 0, error: 0, empty: 0 };
 
     (template.sections || []).forEach((sec, sIdx) => {
       const secKey = 'sec_' + sec.sectionIndex;
@@ -934,6 +1099,7 @@ async function phanTichVaChamMotCanvas(sourceCanvas, activeExam, template, allSt
       maDeWarning: maDeWarning,
       score: Number(tongDiemDatDuoc.toFixed(2)),
       maxScore: Number(tongDiemToiDa.toFixed(2)),
+      summaryCounts: summaryCounts,
       sectionScores: sectionScoresList,
       details: questionDetailsList,
       detailRowsHtml: detailRowsHtml
@@ -1028,7 +1194,7 @@ function hienThiChiTietMotBaiChamLenUI(resData) {
   `;
 }
 
-async function xuLyVaChamPhieu(sourceCanvas) {
+async function xuLyVaChamPhieu(sourceCanvas, options = {}) {
   const statusBanner = document.getElementById('visionStatusBanner');
   const resultCard = document.getElementById('gradeResultCard');
 
@@ -1073,6 +1239,10 @@ async function xuLyVaChamPhieu(sourceCanvas) {
   statusBanner.className = 'vision-status-banner success';
   const warnText = outcome.lightingWarning ? ` | Lưu ý ánh sáng: ${outcome.lightingWarning}` : '';
   statusBanner.textContent = `Chấm xong! SBD: ${resData.sbd} - ${resData.fullName} | Mã đề: ${resData.maDe} | Điểm số: ${resData.score.toFixed(2)} / ${resData.maxScore.toFixed(2)} điểm.${warnText}`;
+
+  if (options.fromCameraPopup) {
+    hienThiPopupKetQuaCamera(resData);
+  }
 }
 
 // ==================== CHẤM HÀNG LOẠT PDF NHIỀU TRANG & NHIỀU ẢNH ====================
