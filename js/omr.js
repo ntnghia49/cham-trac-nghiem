@@ -1099,12 +1099,12 @@ async function phanTichVaChamMotCanvas(sourceCanvas, activeExam, template, allSt
     });
 
     questionDetailsList.forEach(item => {
-      const st = (item.statusText || '').toLowerCase();
-      if (st.includes('tô đúp') || st.includes('lỗi')) {
+      const ans = (item.studentAns || '').toLowerCase();
+      if (ans.includes('tô đúp') || ans.includes('lỗi')) {
         summaryCounts.error++;
-      } else if (st.includes('chưa tô') || st.includes('chưa có đáp án') || st.includes('bỏ trống')) {
+      } else if (ans === 'bỏ trống' || ans === 'chưa tô' || ans === '') {
         summaryCounts.empty++;
-      } else if (st === 'đúng' || (item.max > 0 && item.earned >= item.max - 0.0001)) {
+      } else if ((item.earned || 0) > 0) {
         summaryCounts.correct++;
       } else {
         summaryCounts.wrong++;
