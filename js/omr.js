@@ -222,7 +222,7 @@ async function chupAnhTuCamera() {
   }
 }
 
-function hienThiPopupKetQuaCamera(resData) {
+function hienThiPopupKetQuaCamera(resData, warpedDataUrl) {
   const popup = document.getElementById('camResultPopup');
   if (!popup) return;
   const counts = resData.summaryCounts || { correct: 0, wrong: 0, error: 0, empty: 0 };
@@ -233,6 +233,16 @@ function hienThiPopupKetQuaCamera(resData) {
   document.getElementById('camStatWrong').textContent = String(counts.wrong);
   document.getElementById('camStatError').textContent = String(counts.error);
   document.getElementById('camStatEmpty').textContent = String(counts.empty);
+
+  const previewImg = document.getElementById('camPopupPreviewImg');
+  if (previewImg) {
+    if (warpedDataUrl) {
+      previewImg.src = warpedDataUrl;
+      previewImg.style.display = 'block';
+    } else {
+      previewImg.style.display = 'none';
+    }
+  }
 
   isCamPopupOpen = true;
   popup.style.display = 'flex';
@@ -1088,6 +1098,19 @@ async function phanTichVaChamMotCanvas(sourceCanvas, activeExam, template, allSt
       });
     });
 
+    questionDetailsList.forEach(item => {
+      const st = (item.statusText || '').toLowerCase();
+      if (st.includes('tô đúp') || st.includes('lỗi')) {
+        summaryCounts.error++;
+      } else if (st.includes('chưa tô') || st.includes('chưa có đáp án') || st.includes('bỏ trống')) {
+        summaryCounts.empty++;
+      } else if (st === 'đúng' || (item.max > 0 && item.earned >= item.max - 0.0001)) {
+        summaryCounts.correct++;
+      } else {
+        summaryCounts.wrong++;
+      }
+    });
+
     const resultData = {
       examId: activeExam ? activeExam.id : 'unassigned_exam',
       examName: activeExam ? activeExam.name : (template.examTitle || 'Bài kiểm tra chưa đặt tên'),
@@ -1241,7 +1264,7 @@ async function xuLyVaChamPhieu(sourceCanvas, options = {}) {
   statusBanner.textContent = `Chấm xong! SBD: ${resData.sbd} - ${resData.fullName} | Mã đề: ${resData.maDe} | Điểm số: ${resData.score.toFixed(2)} / ${resData.maxScore.toFixed(2)} điểm.${warnText}`;
 
   if (options.fromCameraPopup) {
-    hienThiPopupKetQuaCamera(resData);
+    hienThiPopupKetQuaCamera(resData, outcome.warpedDataUrl);
   }
 }
 
