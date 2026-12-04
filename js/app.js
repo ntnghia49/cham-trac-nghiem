@@ -163,5 +163,14 @@ window.onload = async function() {
     if (slider) slider.value = String(omrFillThreshold);
     capNhatNguongOmr(omrFillThreshold);
   }
+  if (typeof laThietBiDienThoai === 'function' && laThietBiDienThoai()) {
+    chuyenTab('tabScan');
+  }
+  window.addEventListener('resize', () => {
+    const tabDesign = document.getElementById('tabDesign');
+    if (typeof laThietBiDienThoai === 'function' && laThietBiDienThoai() && tabDesign && tabDesign.classList.contains('active')) {
+      chuyenTab('tabScan');
+    }
+  });
   taiOpenCvTuCdn(0);
 };

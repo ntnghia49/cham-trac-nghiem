@@ -221,7 +221,15 @@ async function nhapKhoiPhucDuLieu(event) {
   }
 }
 
+function laThietBiDienThoai() {
+  return window.innerWidth <= 768;
+}
+
 function chuyenTab(tabId) {
+  if (laThietBiDienThoai() && tabId === 'tabDesign') {
+    tabId = 'tabScan';
+  }
+
   document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
   document.querySelectorAll('.tab-btn').forEach(el => el.classList.remove('active'));
 
