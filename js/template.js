@@ -2,8 +2,81 @@
 // =========================================================================
 const canvas = document.getElementById('sheetCanvas');
 const ctx = canvas.getContext('2d');
-const SCALE = 5;
+const SCALE = 10; // ~254 DPI cho bản in PDF sắc nét
 let currentTemplateMap = null;
+let blockOffsets = {};
+let blockHitboxes = [];
+let activeDragState = null;
+
+let componentStyles = {
+  school: { fontFamily: "'Segoe UI', Arial, sans-serif", textColor: '#1f2937', fontScale: 1 },
+  title: { fontFamily: "'Segoe UI', Arial, sans-serif", textColor: '#111827', fontScale: 1 },
+  info: { fontFamily: "'Segoe UI', Arial, sans-serif", textColor: '#374151', fontScale: 1 },
+  section: { fontFamily: "'Segoe UI', Arial, sans-serif", textColor: '#111827', fontScale: 1 }
+};
+
+function layStyleThanhPhan(key) {
+  return componentStyles[key] || componentStyles.section;
+}
+
+function chonThanhPhanThietKe() {
+  const sel = document.getElementById('designComponentSelect');
+  const key = sel ? sel.value : 'school';
+  const st = layStyleThanhPhan(key);
+
+  const fontFamilyEl = document.getElementById('designFontFamily');
+  const textColorEl = document.getElementById('designTextColor');
+  const fontScaleEl = document.getElementById('designFontScale');
+  if (fontFamilyEl) fontFamilyEl.value = st.fontFamily;
+  if (textColorEl) textColorEl.value = st.textColor;
+  if (fontScaleEl) fontScaleEl.value = String(st.fontScale);
+  capNhatNhanThietKe();
+}
+
+function capNhatStyleThanhPhan() {
+  const sel = document.getElementById('designComponentSelect');
+  const key = sel ? sel.value : 'school';
+  const fontFamilyEl = document.getElementById('designFontFamily');
+  const textColorEl = document.getElementById('designTextColor');
+  const fontScaleEl = document.getElementById('designFontScale');
+
+  componentStyles[key] = {
+    fontFamily: fontFamilyEl ? fontFamilyEl.value : "'Segoe UI', Arial, sans-serif",
+    textColor: textColorEl ? textColorEl.value : '#111827',
+    fontScale: fontScaleEl ? (parseFloat(fontScaleEl.value) || 1) : 1
+  };
+  capNhatNhanThietKe();
+}
+
+function layCauHinhThietKe() {
+  const bubbleScaleEl = document.getElementById('designBubbleScale');
+  const secSt = layStyleThanhPhan('section');
+  return {
+    fontFamily: secSt.fontFamily,
+    textColor: secSt.textColor,
+    fontScale: secSt.fontScale,
+    bubbleScale: bubbleScaleEl ? (parseFloat(bubbleScaleEl.value) || 1) : 1
+  };
+}
+
+function capNhatNhanThietKe() {
+  const fontScaleEl = document.getElementById('designFontScale');
+  const bubbleScaleEl = document.getElementById('designBubbleScale');
+  const fVal = document.getElementById('designFontScaleVal');
+  const bVal = document.getElementById('designBubbleScaleVal');
+  if (fVal && fontScaleEl) fVal.textContent = `${Math.round((parseFloat(fontScaleEl.value) || 1) * 100)}%`;
+  if (bVal && bubbleScaleEl) bVal.textContent = `${Math.round((parseFloat(bubbleScaleEl.value) || 1) * 100)}%`;
+}
+
+function datLaiViTriKhoi() {
+  blockOffsets = {};
+  vePhieuMau();
+}
+
+function layOffsetKhoi(key) {
+  const off = blockOffsets[key];
+  return off ? { dx: off.dx * SCALE, dy: off.dy * SCALE } : { dx: 0, dy: 0 };
+}
 
 let danhSachThongTin = [
   { id: 1, label: 'Họ và tên:', span: 'full' },
@@ -88,6 +161,8 @@ function renderDanhSachPhan() {
           <span class="count-unit">${unitLabel}</span>
         </div>
       </div>
+      <input type="text" value="${(phan.note || '').replace(/"/g, '&quot;')}" placeholder="Lưu ý cho phần này (tùy chọn)..."
+        oninput="capNhatPhan(${phan.id}, 'note', this.value)" style="margin-top: 6px; font-size: 12px;">
     `;
     container.appendChild(card);
   });
@@ -130,15 +205,16 @@ function capNhatPhan(id, field, value) {
 }
 
 function veOTron(x, y, radius, label, targetCtx = ctx) {
+  const cfg = layCauHinhThietKe();
   targetCtx.beginPath();
   targetCtx.arc(x, y, radius, 0, Math.PI * 2);
   targetCtx.strokeStyle = '#111827';
-  targetCtx.lineWidth = 1.1;
+  targetCtx.lineWidth = Math.max(1.2, 1.1 * (SCALE / 5));
   targetCtx.stroke();
 
   if (label !== '') {
-    targetCtx.fillStyle = '#374151';
-    targetCtx.font = `bold ${Math.round(radius * 1.1)}px Arial`;
+    targetCtx.fillStyle = cfg.textColor || '#374151';
+    targetCtx.font = `bold ${Math.round(radius * 1.1)}px ${cfg.fontFamily}`;
     targetCtx.textAlign = 'center';
     targetCtx.textBaseline = 'middle';
     targetCtx.fillText(label, x, y + 0.5);
@@ -221,26 +297,35 @@ function veMotPhieu(offsetX, offsetY, widthMm, heightMm, isCompact, recordMap) {
   const schoolName = document.getElementById('schoolName').value.trim();
   const examTitle = document.getElementById('examTitle').value.trim() || 'PHIẾU TRẢ LỜI KIỂM TRA';
 
+  const cfg = layCauHinhThietKe();
+  if (recordMap) {
+    blockHitboxes = [];
+  }
+  const fScale = cfg.fontScale * (SCALE / 5);
+  const bScale = cfg.bubbleScale;
+
+  const schoolSt = layStyleThanhPhan('school');
+  const titleSt = layStyleThanhPhan('title');
   let headerTextY = offsetY + 11 * SCALE;
   if (schoolName) {
-    ctx.fillStyle = '#1f2937';
-    ctx.font = `bold ${Math.round(12 * k)}px Arial`;
+    ctx.fillStyle = schoolSt.textColor;
+    ctx.font = `bold ${Math.round(12 * k * schoolSt.fontScale * (SCALE / 5))}px ${schoolSt.fontFamily}`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'alphabetic';
     ctx.fillText(schoolName.toUpperCase(), offsetX + width / 2, headerTextY);
-    headerTextY += 6.5 * SCALE * k;
+    headerTextY += 6.5 * SCALE * k * schoolSt.fontScale;
   } else {
     headerTextY += 3 * SCALE;
   }
 
-  ctx.fillStyle = '#000000';
-  ctx.font = `bold ${Math.round(17 * k)}px Arial`;
+  ctx.fillStyle = titleSt.textColor;
+  ctx.font = `bold ${Math.round(17 * k * titleSt.fontScale * (SCALE / 5))}px ${titleSt.fontFamily}`;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'alphabetic';
   ctx.fillText(examTitle.toUpperCase(), offsetX + width / 2, headerTextY);
 
   const topBlockY = headerTextY + 6 * SCALE * k;
-  const r = 2.35 * SCALE * k;
+  const r = 2.35 * SCALE * k * bScale;
   const cellW = 5.6 * SCALE * k;
   const cellH = 5.3 * SCALE * k;
 
@@ -293,7 +378,10 @@ function veMotPhieu(offsetX, offsetY, widthMm, heightMm, isCompact, recordMap) {
         ctx.font = `${Math.round(12 * k)}px Arial`;
         ctx.textAlign = 'left';
         ctx.textBaseline = 'middle';
-        ctx.fillText(cellItem.label, curX + 6 * k, ry + rowH / 2);
+        const infoSt = layStyleThanhPhan('info');
+      ctx.fillStyle = infoSt.textColor;
+      ctx.font = `bold ${Math.round(9.5 * k * infoSt.fontScale * (SCALE / 5))}px ${infoSt.fontFamily}`;
+      ctx.fillText(cellItem.label, curX + 6 * k * (SCALE / 5), ry + rowH / 2);
         curX += cw;
       });
     });
@@ -315,18 +403,30 @@ function veMotPhieu(offsetX, offsetY, widthMm, heightMm, isCompact, recordMap) {
   let curRightX = safeLeft + infoBoxWidth + 7 * SCALE;
 
   if (showSbd) {
+    const sbdOff = layOffsetKhoi('sbd');
+    const sbdX = curRightX + sbdOff.dx;
+    const sbdY = topBlockY + sbdOff.dy;
     ctx.fillStyle = '#000000';
-    ctx.font = `bold ${Math.round(10.5 * k)}px Arial`;
+    ctx.font = `bold ${Math.round(10.5 * k * (SCALE / 5))}px ${cfg.fontFamily}`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'alphabetic';
-    ctx.fillText('SỐ BÁO DANH', curRightX + cellW * 2.5, topBlockY - 3);
+    ctx.fillText('SỐ BÁO DANH', sbdX + cellW * 2.5, sbdY - 3 * (SCALE / 5));
+    if (recordMap) {
+      blockHitboxes.push({
+        key: 'sbd',
+        x: sbdX - cellW / 2,
+        y: sbdY - 5 * SCALE,
+        w: 6 * cellW,
+        h: cellH * 11.2
+      });
+    }
 
     for (let col = 0; col < 6; col++) {
-      const cx = curRightX + col * cellW;
-      ctx.strokeRect(cx - cellW / 2, topBlockY, cellW, cellH);
+      const cx = sbdX + col * cellW;
+      ctx.strokeRect(cx - cellW / 2, sbdY, cellW, cellH);
       const colBubbles = [];
       for (let row = 0; row < 10; row++) {
-        const cy = topBlockY + cellH * 1.55 + row * cellH;
+        const cy = sbdY + cellH * 1.55 + row * cellH;
         veOTron(cx, cy, r * 0.88, row.toString());
         if (recordMap && anchorRect) {
           colBubbles.push({ value: row.toString(), ...chuanHoaToaDo(cx, cy, r * 0.88, anchorRect) });
@@ -338,18 +438,30 @@ function veMotPhieu(offsetX, offsetY, widthMm, heightMm, isCompact, recordMap) {
   }
 
   if (showMaDe) {
+    const madeOff = layOffsetKhoi('made');
+    const madeX = curRightX + madeOff.dx;
+    const madeY = topBlockY + madeOff.dy;
     ctx.fillStyle = '#000000';
-    ctx.font = `bold ${Math.round(10.5 * k)}px Arial`;
+    ctx.font = `bold ${Math.round(10.5 * k * (SCALE / 5))}px ${cfg.fontFamily}`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'alphabetic';
-    ctx.fillText('MÃ ĐỀ', curRightX + cellW, topBlockY - 3);
+    ctx.fillText('MÃ ĐỀ', madeX + cellW, madeY - 3 * (SCALE / 5));
+    if (recordMap) {
+      blockHitboxes.push({
+        key: 'made',
+        x: madeX - cellW / 2,
+        y: madeY - 5 * SCALE,
+        w: 3 * cellW,
+        h: cellH * 11.2
+      });
+    }
 
     for (let col = 0; col < 3; col++) {
-      const cx = curRightX + col * cellW;
-      ctx.strokeRect(cx - cellW / 2, topBlockY, cellW, cellH);
+      const cx = madeX + col * cellW;
+      ctx.strokeRect(cx - cellW / 2, madeY, cellW, cellH);
       const colBubbles = [];
       for (let row = 0; row < 10; row++) {
-        const cy = topBlockY + cellH * 1.55 + row * cellH;
+        const cy = madeY + cellH * 1.55 + row * cellH;
         veOTron(cx, cy, r * 0.88, row.toString());
         if (recordMap && anchorRect) {
           colBubbles.push({ value: row.toString(), ...chuanHoaToaDo(cx, cy, r * 0.88, anchorRect) });
@@ -364,7 +476,7 @@ function veMotPhieu(offsetX, offsetY, widthMm, heightMm, isCompact, recordMap) {
     const scoreW = 25 * SCALE * k;
     const scoreBoxX = safeRight - scoreW;
     ctx.strokeStyle = '#111827';
-    ctx.lineWidth = 1;
+    ctx.lineWidth = 1 * (SCALE / 5);
     ctx.strokeRect(scoreBoxX, topBlockY, scoreW, headerHeight);
 
     const midY = topBlockY + headerHeight * 0.42;
@@ -373,12 +485,13 @@ function veMotPhieu(offsetX, offsetY, widthMm, heightMm, isCompact, recordMap) {
     ctx.lineTo(scoreBoxX + scoreW, midY);
     ctx.stroke();
 
-    ctx.fillStyle = '#000000';
-    ctx.font = `bold ${Math.round(11 * k)}px Arial`;
+    const infoSt = layStyleThanhPhan('info');
+    ctx.fillStyle = infoSt.textColor;
+    ctx.font = `bold ${Math.round(11 * k * infoSt.fontScale * (SCALE / 5))}px ${infoSt.fontFamily}`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'top';
-    ctx.fillText('ĐIỂM SỐ', scoreBoxX + scoreW / 2, topBlockY + 5 * k);
-    ctx.fillText('CHỮ KÝ GK', scoreBoxX + scoreW / 2, midY + 5 * k);
+    ctx.fillText('ĐIỂM SỐ', scoreBoxX + scoreW / 2, topBlockY + 5 * k * (SCALE / 5));
+    ctx.fillText('CHỮ KÝ GK', scoreBoxX + scoreW / 2, midY + 5 * k * (SCALE / 5));
   }
 
   let currentY = topBlockY + headerHeight + 7 * SCALE * k;
@@ -425,6 +538,18 @@ function veMotPhieu(offsetX, offsetY, widthMm, heightMm, isCompact, recordMap) {
     mapData.aspectRatio = Number((anchorRect.height / anchorRect.width).toFixed(5));
   }
 
+  const generalNoteEl = document.getElementById('generalNote');
+  const generalNoteText = generalNoteEl ? generalNoteEl.value.trim() : '';
+  if (generalNoteText) {
+    const infoSt = layStyleThanhPhan('info');
+    ctx.fillStyle = infoSt.textColor;
+    ctx.font = `italic ${Math.round(9.5 * k * infoSt.fontScale * (SCALE / 5))}px ${infoSt.fontFamily}`;
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'alphabetic';
+    ctx.fillText(generalNoteText, safeLeft, currentY);
+    currentY += 5.5 * SCALE * k;
+  }
+
   danhSachPhan.forEach((phan, secIdx) => {
     if (phan.count <= 0) return;
 
@@ -436,16 +561,25 @@ function veMotPhieu(offsetX, offsetY, widthMm, heightMm, isCompact, recordMap) {
       questions: []
     } : null;
 
-    ctx.fillStyle = '#000000';
-    ctx.font = `bold ${Math.round(13.5 * k)}px Arial`;
+    const secTitleSt = layStyleThanhPhan('section');
+    ctx.fillStyle = secTitleSt.textColor;
+    ctx.font = `bold ${Math.round(13.5 * k * secTitleSt.fontScale * (SCALE / 5))}px ${secTitleSt.fontFamily}`;
     ctx.textAlign = 'left';
     ctx.textBaseline = 'alphabetic';
     ctx.fillText(phan.title, safeLeft, currentY);
 
     if (phan.type === 'ESSAY') {
-      ctx.font = `${Math.round(12 * k)}px Arial`;
+      ctx.font = `${Math.round(12 * k * secTitleSt.fontScale * (SCALE / 5))}px ${secTitleSt.fontFamily}`;
       ctx.textAlign = 'right';
       ctx.fillText('Điểm tự luận: ................', safeRight, currentY);
+    }
+
+    if (phan.note && phan.note.trim()) {
+      currentY += 4.2 * SCALE * k;
+      ctx.fillStyle = secTitleSt.textColor;
+      ctx.font = `italic ${Math.round(9.5 * k * secTitleSt.fontScale * (SCALE / 5))}px ${secTitleSt.fontFamily}`;
+      ctx.textAlign = 'left';
+      ctx.fillText(phan.note.trim(), safeLeft, currentY);
     }
 
     currentY += 5 * SCALE * k;
@@ -463,14 +597,16 @@ function veMotPhieu(offsetX, offsetY, widthMm, heightMm, isCompact, recordMap) {
         const baseX = safeLeft + colIdx * colW;
         const cy = currentY + rowIdx * rowStepY + r;
 
-        ctx.font = `bold ${Math.round(12 * k)}px Arial`;
+        const secSt = layStyleThanhPhan('section');
+        ctx.fillStyle = secSt.textColor;
+        ctx.font = `bold ${Math.round(12 * k * secSt.fontScale * (SCALE / 5))}px ${secSt.fontFamily}`;
         ctx.textAlign = 'right';
         ctx.textBaseline = 'middle';
-        ctx.fillText(`${i + 1}.`, baseX + 22 * k, cy);
+        ctx.fillText(`${i + 1}.`, baseX + 5.5 * SCALE * k, cy);
 
         const qBubbles = [];
         choices.forEach((ch, cIdx) => {
-          const cx = baseX + 36 * k + cIdx * (cellW * 1.05);
+          const cx = baseX + 9.2 * SCALE * k + cIdx * (cellW * 1.05);
           veOTron(cx, cy, r, ch);
           if (recordMap) {
             qBubbles.push({ option: ch, ...chuanHoaToaDo(cx, cy, r, anchorRect) });
@@ -713,5 +849,56 @@ function xuatFileJSON() {
   a.click();
   document.body.removeChild(a);
   URL.revokeObjectURL(url);
+}
+
+// Kéo thả các khối trên phiếu xem trước
+if (canvas) {
+  canvas.style.cursor = 'grab';
+  canvas.addEventListener('pointerdown', (e) => {
+    if (!blockHitboxes || blockHitboxes.length === 0) return;
+    const rect = canvas.getBoundingClientRect();
+    const cx = (e.clientX - rect.left) * (canvas.width / rect.width);
+    const cy = (e.clientY - rect.top) * (canvas.height / rect.height);
+
+    for (let i = blockHitboxes.length - 1; i >= 0; i--) {
+      const box = blockHitboxes[i];
+      if (cx >= box.x && cx <= box.x + box.w && cy >= box.y && cy <= box.y + box.h) {
+        const curOff = blockOffsets[box.key] || { dx: 0, dy: 0 };
+        activeDragState = {
+          key: box.key,
+          startX: cx,
+          startY: cy,
+          origDx: curOff.dx,
+          origDy: curOff.dy
+        };
+        canvas.style.cursor = 'grabbing';
+        canvas.setPointerCapture(e.pointerId);
+        break;
+      }
+    }
+  });
+
+  canvas.addEventListener('pointermove', (e) => {
+    if (!activeDragState) return;
+    const rect = canvas.getBoundingClientRect();
+    const cx = (e.clientX - rect.left) * (canvas.width / rect.width);
+    const cy = (e.clientY - rect.top) * (canvas.height / rect.height);
+
+    const dxMm = (cx - activeDragState.startX) / SCALE;
+    const dyMm = (cy - activeDragState.startY) / SCALE;
+    blockOffsets[activeDragState.key] = {
+      dx: Number((activeDragState.origDx + dxMm).toFixed(2)),
+      dy: Number((activeDragState.origDy + dyMm).toFixed(2))
+    };
+    vePhieuMau();
+  });
+
+  const endDrag = () => {
+    if (!activeDragState) return;
+    activeDragState = null;
+    canvas.style.cursor = 'grab';
+  };
+  canvas.addEventListener('pointerup', endDrag);
+  canvas.addEventListener('pointercancel', endDrag);
 }
 

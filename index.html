@@ -67,6 +67,51 @@
           <input type="text" id="examTitle" value="PHIẾU TRẢ LỜI KIỂM TRA" oninput="vePhieuMau()">
         </div>
 
+        <div class="form-group">
+          <label for="generalNote">Lưu ý chung cho học sinh (tùy chọn):</label>
+          <input type="text" id="generalNote" placeholder="VD: Tô kín ô bằng bút chì, không gập hoặc làm nhàu phiếu..." oninput="vePhieuMau()">
+        </div>
+
+        <h2>2. Kiểu chữ, Màu sắc & Kích thước ô tô</h2>
+        <div class="form-group">
+          <label for="designComponentSelect">Chọn thành phần cần chỉnh:</label>
+          <select id="designComponentSelect" onchange="chonThanhPhanThietKe()">
+            <option value="school">Tên trường / Đơn vị</option>
+            <option value="title">Tiêu đề kỳ kiểm tra</option>
+            <option value="info">Khung thông tin thí sinh</option>
+            <option value="section">Tiêu đề phần & Câu hỏi</option>
+          </select>
+        </div>
+        <div class="row-2col">
+          <div class="form-group">
+            <label for="designFontFamily">Phông chữ:</label>
+            <select id="designFontFamily" onchange="capNhatStyleThanhPhan(); vePhieuMau();">
+              <option value="'Segoe UI', Arial, sans-serif">Segoe UI (Hiện đại)</option>
+              <option value="Arial, sans-serif">Arial (Phổ thông)</option>
+              <option value="'Times New Roman', serif">Times New Roman (Trang trọng)</option>
+              <option value="Tahoma, sans-serif">Tahoma (Rõ nét)</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="designTextColor">Màu chữ:</label>
+            <input type="color" id="designTextColor" value="#111827" oninput="capNhatStyleThanhPhan(); vePhieuMau();" style="height: 36px; padding: 2px;">
+          </div>
+        </div>
+        <div class="row-2col">
+          <div class="form-group">
+            <label for="designFontScale">Cỡ chữ (hệ số 0.5 – 4.0): <strong id="designFontScaleVal">100%</strong></label>
+            <input type="number" id="designFontScale" min="0.5" max="4.0" step="0.1" value="1" oninput="capNhatStyleThanhPhan(); vePhieuMau();">
+          </div>
+          <div class="form-group">
+            <label for="designBubbleScale">Độ to ô tô: <strong id="designBubbleScaleVal">100%</strong></label>
+            <input type="range" id="designBubbleScale" min="0.75" max="1.35" step="0.05" value="1" oninput="capNhatNhanThietKe(); vePhieuMau();" style="padding: 0; border: none;">
+          </div>
+        </div>
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; gap: 8px;">
+          <span style="font-size: 11px; color: #475569;">Mẹo: Kéo thả trực tiếp các khối trên phiếu bên phải để di chuyển vị trí.</span>
+          <button type="button" class="btn-add" style="background: #64748b; padding: 4px 10px; font-size: 11px; white-space: nowrap;" onclick="datLaiViTriKhoi()">Đặt lại vị trí</button>
+        </div>
+
         <div class="checkbox-grid">
           <label class="checkbox-item">
             <input type="checkbox" id="showSbd" checked onchange="vePhieuMau()"> Tô Số báo danh
