@@ -53,6 +53,34 @@ let isCamPopupOpen = false;
 let isCamGrading = false;
 const camDetectCanvas = document.createElement('canvas');
 
+let camGuideScale = (() => {
+  try {
+    const saved = parseInt(localStorage.getItem('camGuideScale'), 10);
+    return (!isNaN(saved) && saved >= 55 && saved <= 96) ? saved : 84;
+  } catch (e) {
+    return 84;
+  }
+})();
+
+function capNhatKichThuocKhungCamera(val) {
+  const num = parseInt(val, 10);
+  if (isNaN(num)) return;
+  camGuideScale = Math.min(96, Math.max(55, num));
+  try {
+    localStorage.setItem('camGuideScale', String(camGuideScale));
+  } catch (e) {}
+
+  const frame = document.getElementById('camGuideFrame');
+  if (frame) {
+    frame.style.width = `min(${camGuideScale}vw, 620px)`;
+    frame.style.height = `min(${Math.round(camGuideScale * 0.85)}vh, 760px)`;
+  }
+  const slider = document.getElementById('camGuideSizeSlider');
+  if (slider) slider.value = String(camGuideScale);
+  const label = document.getElementById('camGuideSizeVal');
+  if (label) label.textContent = `${camGuideScale}%`;
+}
+
 function dungVongLapNhanDienCamera() {
   if (camAutoTimer) {
     clearInterval(camAutoTimer);
@@ -72,7 +100,7 @@ function kiemTra4GocTrongKhung(canvas) {
     thresh = new cv.Mat();
     cv.cvtColor(src, gray, cv.COLOR_RGBA2GRAY);
     cv.GaussianBlur(gray, blurred, new cv.Size(5, 5), 0);
-    cv.adaptiveThreshold(blurred, thresh, 255, cv.ADAPTIVE_THRESH_GAUSSIAN_C, cv.THRESH_BINARY_INV, 61, 15);
+    cv.adaptiveThreshold(blurred, thresh, 255, cv.ADAPTIVE_THRESH_GAUSSIAN_C, cv.THRESH_BINARY_INV, 41, 15);
 
     contours = new cv.MatVector();
     hierarchy = new cv.Mat();
@@ -118,12 +146,12 @@ function kiemTra4GocTrongKhung(canvas) {
     const W = src.cols;
     const H = src.rows;
     const inQuadrants =
-      tl.x < W * 0.45 && tl.y < H * 0.45 &&
-      tr.x > W * 0.55 && tr.y < H * 0.45 &&
-      bl.x < W * 0.45 && bl.y > H * 0.55 &&
-      br.x > W * 0.55 && br.y > H * 0.55;
+      tl.x < W * 0.48 && tl.y < H * 0.48 &&
+      tr.x > W * 0.52 && tr.y < H * 0.48 &&
+      bl.x < W * 0.48 && bl.y > H * 0.52 &&
+      br.x > W * 0.52 && br.y > H * 0.52;
 
-    const bigEnough = (tr.x - tl.x) > W * 0.25 && (bl.y - tl.y) > H * 0.25;
+    const bigEnough = (tr.x - tl.x) > W * 0.20 && (bl.y - tl.y) > H * 0.20;
     if (!inQuadrants || !bigEnough) return null;
 
     return { tl, tr, bl, br };
@@ -149,7 +177,7 @@ function batDauVongLapNhanDienCamera() {
     const video = document.getElementById('cameraVideo');
     if (!video || !video.videoWidth || !video.videoHeight) return;
 
-    const targetW = 640;
+    const targetW = 400;
     const targetH = Math.round(video.videoHeight * (targetW / video.videoWidth));
     camDetectCanvas.width = targetW;
     camDetectCanvas.height = targetH;
@@ -168,7 +196,7 @@ function batDauVongLapNhanDienCamera() {
           Math.hypot(corners.bl.x - lastCamCorners.bl.x, corners.bl.y - lastCamCorners.bl.y),
           Math.hypot(corners.br.x - lastCamCorners.br.x, corners.br.y - lastCamCorners.br.y)
         );
-        if (maxShift > 12) isSteady = false;
+        if (maxShift > 10) isSteady = false;
       }
       lastCamCorners = corners;
       camStableHits = isSteady ? (camStableHits + 1) : 1;
@@ -176,9 +204,9 @@ function batDauVongLapNhanDienCamera() {
       if (guideFrame) guideFrame.classList.add('aligned');
       if (statusPill) {
         statusPill.classList.add('aligned');
-        statusPill.textContent = `Đã khớp 4 góc (${camStableHits}/3) — Giữ yên để tự động chấm...`;
+        statusPill.textContent = `Đã khớp 4 góc (${camStableHits}/2) — Giữ yên để tự động chấm...`;
       }
-      if (camStableHits >= 3) {
+      if (camStableHits >= 2) {
         camStableHits = 0;
         lastCamCorners = null;
         chupAnhTuCamera();
@@ -192,7 +220,7 @@ function batDauVongLapNhanDienCamera() {
         statusPill.textContent = 'Căn 4 dấu đen vào 4 khung góc để tự động chấm';
       }
     }
-  }, 350);
+  }, 220);
 }
 
 async function batTatCamera() {
@@ -226,6 +254,7 @@ async function batTatCamera() {
     box.style.display = 'flex';
     btn.textContent = 'Tắt Camera';
     btn.classList.add('stop');
+    capNhatKichThuocKhungCamera(camGuideScale);
     batDauVongLapNhanDienCamera();
   } catch (err) {
     alert('Không mở được Camera trên thiết bị này: ' + err.message);
@@ -240,10 +269,22 @@ async function chupAnhTuCamera() {
   isCamGrading = true;
   try {
     const inputCanvas = document.getElementById('inputImageCanvas');
-    inputCanvas.width = video.videoWidth;
-    inputCanvas.height = video.videoHeight;
+    const maxDim = 1280;
+    let cw = video.videoWidth;
+    let ch = video.videoHeight;
+    if (cw > maxDim || ch > maxDim) {
+      if (cw > ch) {
+        ch = Math.round(ch * maxDim / cw);
+        cw = maxDim;
+      } else {
+        cw = Math.round(cw * maxDim / ch);
+        ch = maxDim;
+      }
+    }
+    inputCanvas.width = cw;
+    inputCanvas.height = ch;
     const inCtx = inputCanvas.getContext('2d');
-    inCtx.drawImage(video, 0, 0);
+    inCtx.drawImage(video, 0, 0, cw, ch);
 
     await xuLyVaChamPhieu(inputCanvas, { fromCameraPopup: true });
   } finally {

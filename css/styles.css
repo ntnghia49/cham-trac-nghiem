@@ -1397,12 +1397,6 @@ canvas {
   border-radius: 0;
 }
 
-@media (max-width: 768px) {
-  .camera-box.fullscreen-cam #cameraVideo {
-    object-fit: cover;
-  }
-}
-
 .cam-overlay-top {
   position: absolute;
   top: calc(12px + env(safe-area-inset-top, 0px));
@@ -1498,6 +1492,26 @@ canvas {
 .cam-auto-toggle input {
   width: auto;
   margin: 0;
+}
+
+.cam-size-control {
+  background: rgba(15, 23, 42, 0.82);
+  color: #ffffff;
+  padding: 6px 12px;
+  border-radius: 20px;
+  font-size: 12px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.cam-size-control input[type="range"] {
+  width: 95px;
+  padding: 0;
+  margin: 0;
+  border: none;
+  min-height: auto;
 }
 
 .cam-overlay-bottom .btn-capture {

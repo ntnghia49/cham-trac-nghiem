@@ -286,6 +286,11 @@
         </div>
 
         <div class="cam-overlay-bottom">
+          <div class="cam-size-control">
+            <span>Khung:</span>
+            <input type="range" id="camGuideSizeSlider" min="55" max="96" step="1" value="84" oninput="capNhatKichThuocKhungCamera(this.value)">
+            <strong id="camGuideSizeVal">84%</strong>
+          </div>
           <label class="cam-auto-toggle">
             <input type="checkbox" id="camAutoCaptureCheckbox" checked> Tự động chấm
           </label>
