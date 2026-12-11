@@ -9,9 +9,15 @@
   "orientation": "any",
   "icons": [
     {
-      "src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='96' fill='%231e40af'/%3E%3Crect x='96' y='80' width='320' height='352' rx='24' fill='%23ffffff'/%3E%3Ccircle cx='168' cy='168' r='22' fill='%2316a34a'/%3E%3Crect x='216' y='154' width='144' height='28' rx='14' fill='%23cbd5e1'/%3E%3Ccircle cx='168' cy='256' r='22' fill='%2316a34a'/%3E%3Crect x='216' y='242' width='144' height='28' rx='14' fill='%23cbd5e1'/%3E%3Ccircle cx='168' cy='344' r='22' fill='%232563eb'/%3E%3Crect x='216' y='330' width='144' height='28' rx='14' fill='%23cbd5e1'/%3E%3C/svg%3E",
+      "src": "./icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./icon-512.png",
       "sizes": "512x512",
-      "type": "image/svg+xml",
+      "type": "image/png",
       "purpose": "any maskable"
     }
   ]

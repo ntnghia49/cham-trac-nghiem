@@ -3,6 +3,8 @@ const ASSETS_TO_CACHE = [
   './',
   './index.html',
   './manifest.json',
+  './icon-192.png',
+  './icon-512.png',
   './css/styles.css',
   './js/db.js',
   './js/template.js',
