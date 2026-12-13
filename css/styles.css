@@ -1658,3 +1658,30 @@ canvas {
   color: #334155;
   box-shadow: 0 1px 4px rgba(0, 0, 0, 0.06);
 }
+
+.align-btn-group {
+  display: inline-flex;
+  border: 1px solid #cbd5e1;
+  border-radius: 5px;
+  overflow: hidden;
+}
+
+.btn-align {
+  background: #f8fafc;
+  color: #334155;
+  border: none;
+  border-right: 1px solid #cbd5e1;
+  padding: 3px 8px;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.btn-align:last-child {
+  border-right: none;
+}
+
+.btn-align.active {
+  background: #2563eb;
+  color: #ffffff;
+}
