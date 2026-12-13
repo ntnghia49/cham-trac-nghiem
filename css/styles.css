@@ -1631,3 +1631,30 @@ canvas {
   display: flex;
   gap: 10px;
 }
+
+/* ==================== BỘ CÔNG CỤ BỐ CỤC ĐẦU PHIẾU ==================== */
+.moet-extra-box {
+  background: #f8fafc;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  padding: 10px;
+  margin-bottom: 10px;
+}
+
+.selected-block-bar {
+  width: 100%;
+  max-width: 820px;
+  background: #ffffff;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  padding: 8px 12px;
+  margin-bottom: 12px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  color: #334155;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.06);
+}
