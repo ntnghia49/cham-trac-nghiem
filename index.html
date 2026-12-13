@@ -12,7 +12,7 @@
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
-  <link rel="stylesheet" href="./css/styles.css?v=13">
+  <link rel="stylesheet" href="./css/styles.css?v=14">
 </head>
 <body>
 
@@ -55,6 +55,54 @@
             <option value="A5">Khổ A5 nguyên tờ - 148 x 210 mm</option>
             <option value="A4_2A5">Khổ A4 ngang chia đôi 2 phiếu A5</option>
           </select>
+        </div>
+
+        <div class="row-2col">
+          <div class="form-group">
+            <label for="layoutPreset">Kiểu bố cục đầu phiếu:</label>
+            <select id="layoutPreset" onchange="doiKieuBoCucDauPhieu()">
+              <option value="basic">Kiểu Cơ bản (Mặc định)</option>
+              <option value="moet">Kiểu Chuẩn Bộ GD&ĐT (3 cột)</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="headerAccentColor">Màu khung & chữ đầu phiếu:</label>
+            <input type="color" id="headerAccentColor" value="#111827" oninput="vePhieuMau()" style="height: 36px; padding: 2px;">
+          </div>
+        </div>
+
+        <div id="moetExtraControls" class="moet-extra-box" style="display: none;">
+          <div class="form-group">
+            <label for="governingBody">Cơ quan chủ quản:</label>
+            <input type="text" id="governingBody" value="SỞ GIÁO DỤC VÀ ĐÀO TẠO" oninput="vePhieuMau()">
+          </div>
+          <div class="row-2col">
+            <div class="form-group">
+              <label for="moetSubject">Môn thi:</label>
+              <input type="text" id="moetSubject" placeholder="VD: Toán / Tin học" oninput="vePhieuMau()">
+            </div>
+            <div class="form-group">
+              <label for="moetDate">Ngày thi:</label>
+              <input type="text" id="moetDate" placeholder="VD: ..../..../2026" oninput="vePhieuMau()">
+            </div>
+          </div>
+          <div class="checkbox-grid" style="margin-bottom: 8px;">
+            <label class="checkbox-item">
+              <input type="checkbox" id="showCbctBox" checked onchange="vePhieuMau()"> Khung Chữ ký CBCT 1 & 2
+            </label>
+            <label class="checkbox-item">
+              <input type="checkbox" id="showFillGuideBox" checked onchange="vePhieuMau()"> Minh họa Tô đúng / Tô sai
+            </label>
+            <label class="checkbox-item">
+              <input type="checkbox" id="showNoteBox" checked onchange="vePhieuMau()"> Khung Thí sinh lưu ý
+            </label>
+          </div>
+          <div class="form-group" style="margin-bottom: 0;">
+            <label for="moetNoteLines">Nội dung khung Thí sinh lưu ý:</label>
+            <textarea id="moetNoteLines" rows="3" oninput="vePhieuMau()" style="font-size: 12px;">+ Giữ phiếu phẳng, không bôi bẩn hay làm rách.
++ Tô kín các ô tròn bằng bút chì đen, khi thay đổi phải tẩy sạch vết cũ.
++ Ghi và tô đủ các ô: Số báo danh và Mã đề trước khi làm bài.</textarea>
+          </div>
         </div>
 
         <div class="form-group">
@@ -148,6 +196,13 @@
       </div>
 
       <div class="preview-panel">
+        <div class="selected-block-bar" id="selectedBlockBar">
+          <span id="selectedBlockInfo">Bấm vào một khối trên phiếu để kéo di chuyển hoặc kéo góc dưới-phải để đổi kích thước.</span>
+          <div style="display: flex; gap: 6px; flex-wrap: wrap;">
+            <button type="button" class="btn-add" id="btnResetOneBlock" style="display: none; background: #0284c7; padding: 4px 10px; font-size: 11px;" onclick="datLaiMotKhoi()">Đặt lại khối này</button>
+            <button type="button" class="btn-add" style="background: #64748b; padding: 4px 10px; font-size: 11px;" onclick="datLaiViTriKhoi()">Đặt lại bố cục</button>
+          </div>
+        </div>
         <canvas id="sheetCanvas"></canvas>
         <div class="preview-note" id="paperInfoText">Đang hiển thị khổ giấy A4 chuẩn</div>
       </div>
@@ -439,11 +494,11 @@
     </div>
   </div>
 
-  <script src="./js/db.js?v=13"></script>
-  <script src="./js/template.js?v=13"></script>
-  <script src="./js/exams.js?v=13"></script>
-  <script src="./js/omr.js?v=13"></script>
-  <script src="./js/results.js?v=13"></script>
-  <script src="./js/app.js?v=13"></script>
+  <script src="./js/db.js?v=14"></script>
+  <script src="./js/template.js?v=14"></script>
+  <script src="./js/exams.js?v=14"></script>
+  <script src="./js/omr.js?v=14"></script>
+  <script src="./js/results.js?v=14"></script>
+  <script src="./js/app.js?v=14"></script>
 </body>
 </html>
