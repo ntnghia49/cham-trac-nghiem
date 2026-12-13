@@ -1,4 +1,4 @@
-const CACHE_NAME = 'cham-trac-nghiem-v11';
+const CACHE_NAME = 'cham-trac-nghiem-v12';
 const ASSETS_TO_CACHE = [
   './',
   './index.html',
