@@ -12,7 +12,7 @@
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
-  <link rel="stylesheet" href="./css/styles.css?v=15">
+  <link rel="stylesheet" href="./css/styles.css?v=16">
 </head>
 <body>
 
@@ -191,6 +191,10 @@
         <div class="export-actions">
           <button class="btn-export-pdf" onclick="xuatFilePDF()">Tải phiếu in .PDF</button>
           <button class="btn-export-json" onclick="xuatFileJSON()">Tải tọa độ .JSON</button>
+          <label class="btn-export-json" style="background-color: #0284c7; text-align: center; cursor: pointer; margin: 0;">
+            Nạp lại mẫu .JSON
+            <input type="file" accept=".json" style="display: none;" onchange="napMauPhieuTuJSON(event)">
+          </label>
           <button class="btn-send-exam" onclick="taoKyThiTuMauHienTai()">Lưu mẫu này thành Kỳ kiểm tra mới</button>
         </div>
       </div>
@@ -505,11 +509,11 @@
     </div>
   </div>
 
-  <script src="./js/db.js?v=15"></script>
-  <script src="./js/template.js?v=15"></script>
-  <script src="./js/exams.js?v=15"></script>
-  <script src="./js/omr.js?v=15"></script>
-  <script src="./js/results.js?v=15"></script>
-  <script src="./js/app.js?v=15"></script>
+  <script src="./js/db.js?v=16"></script>
+  <script src="./js/template.js?v=16"></script>
+  <script src="./js/exams.js?v=16"></script>
+  <script src="./js/omr.js?v=16"></script>
+  <script src="./js/results.js?v=16"></script>
+  <script src="./js/app.js?v=16"></script>
 </body>
 </html>
